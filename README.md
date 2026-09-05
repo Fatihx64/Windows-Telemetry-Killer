@@ -1,194 +1,145 @@
-# Windows Telemetry Killer
+# Windows Telemetry Killer v2.0 🛡️
 
-A comprehensive PowerShell script to permanently disable, remove, and block all Windows telemetry services, with a focus on eliminating the persistent **CompatTelRunner** process.
+A comprehensive, safe, and reversible PowerShell privacy suite to permanently disable, block, and neutralize Windows telemetry, diagnostic data collection, and persistent background processes like **CompatTelRunner** on Windows 10 and 11.
 
-## 🎯 Purpose
+---
 
-This tool completely stops Windows from collecting and transmitting telemetry data to Microsoft by:
-- Disabling all telemetry-related services
-- Removing scheduled tasks that collect diagnostic data
-- Blocking telemetry executables via firewall rules
-- Renaming core telemetry binaries to prevent execution
-- Configuring registry settings to disable data collection
+[English](#english) | [Türkçe](#türkçe)
 
-## ✨ Features
+---
 
-### Services Disabled
-- **DiagTrack** - Connected User Experiences and Telemetry
-- **dmwappushservice** - WAP Push Message Routing Service
-- **DPS** - Diagnostic Policy Service
-- **WdiServiceHost** - Diagnostic Service Host
-- **WdiSystemHost** - Diagnostic System Host
-- **diagnosticshub.standardcollector.service** - Microsoft Diagnostics Hub
+<a name="english"></a>
+## 🎯 Overview (English)
 
-### Scheduled Tasks Removed
-- Microsoft Compatibility Appraiser
-- ProgramDataUpdater
-- CompatTelRunner tasks
-- Customer Experience Improvement Program (CEIP)
-- Windows Error Reporting
-- And 15+ other telemetry tasks
+Windows 10 and 11 continuously collect diagnostic, app usage, system inventory, and user activity data in the background. The **CompatTelRunner.exe** and **DeviceCensus.exe** processes frequently cause high CPU, memory, and disk I/O spikes.
 
-### Files Neutralized
-- `CompatTelRunner.exe` → Renamed to `.bak`
-- `DeviceCensus.exe` → Renamed to `.bak`
+**Windows Telemetry Killer v2.0** eliminates telemetry at every layer:
+1. **Services Layer**: Stops and permanently disables telemetry services (`DiagTrack`, `dmwappushservice`, `DPS`, etc.).
+2. **Task Scheduler Layer**: Safely disables 25+ telemetry and CEIP scheduled tasks without deleting system definitions.
+3. **Registry & Policy Layer**: Enforces strict zero-telemetry group policies (DataCollection, Advertising ID, Activity History, Inking/Typing, Windows Error Reporting).
+4. **Binary Neutralization Layer**: Terminates running processes, grants permissions via language-neutral SIDs, renames binaries to `.bak`, and applies **IFEO (Image File Execution Options)** debugger redirection so binaries cannot run even if restored by Windows updates.
+5. **Firewall Protection**: Adds outbound firewall rules blocking telemetry executables.
+6. **Domain Blocking (Optional)**: Blocks 25+ known Microsoft telemetry endpoints directly via `%SystemRoot%\System32\drivers\etc\hosts`.
+7. **Complete Reversibility**: Includes `TelemetryRestore.ps1` to restore Windows default settings at any time.
 
-### Firewall Protection
-- Outbound blocking rules for telemetry executables
-- Prevents re-activation even if files are restored
+---
+
+## ✨ Features & What's New in v2.0
+
+- 🛠️ **Windows Update Safety Fix**: Fixed an issue where previous scripts blocked Windows Update internet locations. In v2.0, Windows Update works normally while telemetry is stopped.
+- 🔒 **IFEO Debugger Interception**: Even if Windows Update or `sfc /scannow` restores `CompatTelRunner.exe`, Windows intercepts and terminates it instantly via Image File Execution Options.
+- 🌐 **Multi-Language Windows Compatibility**: File ownership and ACLs now use universal SIDs (`*S-1-5-32-544`), working seamlessly on Turkish, English, German, French, and all other Windows localized editions.
+- 🌐 **Hosts-Level Domain Blocking (`-BlockHosts`)**: Optional domain sinkholing for known telemetry and diagnostics servers.
+- 💾 **System Restore Point Integration (`-CreateRestorePoint`)**: Create a system restore point with one switch before applying changes.
+- ⚡ **Non-Interactive Automation (`-NonInteractive`)**: Suitable for deployment scripts, automated provisioning, and sysprep workflows.
+- 🔄 **Dedicated Restore Tool (`TelemetryRestore.ps1`)**: Complete restoration script that returns all services, tasks, files, registry keys, and firewall rules to original Windows defaults.
+
+---
 
 ## 📋 Requirements
 
-- Windows 10/11 (any edition)
+- Windows 10 or Windows 11 (Home, Pro, Enterprise, Education)
 - Administrator privileges
-- PowerShell 5.0 or later
+- PowerShell 5.1 or later / PowerShell 7+
+
+---
 
 ## 🚀 Usage
 
-### Option 1: Run Directly (Recommended)
-```powershell
-# Right-click PowerShell and select "Run as Administrator"
-powershell -ExecutionPolicy Bypass -File "TelemetryKiller.ps1"
-```
-
-### Option 2: Set Execution Policy First
+### 1. Kill Telemetry (Standard Interactive Mode)
+Right-click PowerShell and select **Run as Administrator**, then execute:
 ```powershell
 Set-ExecutionPolicy Bypass -Scope Process -Force
 .\TelemetryKiller.ps1
 ```
 
-### Option 3: One-Liner
+### 2. Maximum Privacy (With Hosts Blocking & Restore Point)
 ```powershell
-powershell -ExecutionPolicy Bypass -Command "& { Invoke-Expression (Get-Content 'TelemetryKiller.ps1' -Raw) }"
+.\TelemetryKiller.ps1 -BlockHosts -CreateRestorePoint
 ```
 
-## 📸 What to Expect
-
-The script will:
-1. ✅ Stop and disable 6+ telemetry services
-2. ✅ Disable and unregister 18+ scheduled tasks
-3. ✅ Configure registry keys to block telemetry at the policy level
-4. ✅ Rename telemetry executables to prevent execution
-5. ✅ Block Windows Update from reinstalling telemetry components
-6. ✅ Add firewall rules to block outbound telemetry connections
-
-### Sample Output
-```
-======================================
-  Windows Telemetry Killer v1.0
-======================================
-
-[1/6] Stopping and disabling telemetry services...
-  - DiagTrack stopping... [OK]
-  - dmwappushservice stopping... [OK]
-  
-[2/6] Disabling Task Scheduler tasks...
-  - Microsoft Compatibility Appraiser disabling... [OK]
-  - ProgramDataUpdater disabling... [OK]
-
-[3/6] Configuring registry settings...
-  - AllowTelemetry = 0... [OK]
-  - DoNotShowFeedbackNotifications = 1... [OK]
-
-[4/6] Renaming telemetry files...
-  - CompatTelRunner.exe -> .bak... [OK]
-
-[5/6] Blocking via Windows Update...
-  - Windows Update telemetry blocked [OK]
-
-[6/6] Adding firewall rules...
-  - CompatTelRunner.exe blocked... [OK]
-  - DeviceCensus.exe blocked... [OK]
-
-======================================
-  Telemetry Cleanup Completed!
-======================================
-
-Note: A system restart is recommended for changes to take full effect.
+### 3. Silent / Automation Mode (No prompts)
+```powershell
+powershell.exe -ExecutionPolicy Bypass -File ".\TelemetryKiller.ps1" -NonInteractive -Force
 ```
 
-## ⚠️ Impact & Considerations
-
-### ✅ What's NOT Affected (Safe)
-- Windows Update - Continues to work normally
-- System Stability - No critical components are removed
-- Core Features - All Windows features remain functional
-- Performance - Actually improves (less background processes)
-
-### ⚡ What MAY Be Affected (Minor)
-- **Program Compatibility Assistant** - Automatic compatibility suggestions may not appear
-- **Windows Feedback Hub** - Feedback submission will not work
-- **Diagnostic Troubleshooters** - Some automated troubleshooters may be limited
-- **WinSAT** - System performance rating tool will not run
-
-> **Note:** These are non-critical features. Millions of users run Windows without telemetry services with no issues.
-
-## 🔄 Reverting Changes
-
-If you need to restore telemetry services (not recommended):
-
-1. Re-enable services via Services console (`services.msc`)
-2. Rename `.bak` files back to `.exe`
-3. Remove firewall rules
-4. Reset registry values to `1`
-5. Re-enable scheduled tasks
-
-A revert script can be created upon request.
-
-## 🛡️ Privacy Benefits
-
-- **Zero telemetry data** sent to Microsoft
-- **Reduced CPU usage** from background processes
-- **Less disk I/O** from diagnostic logging
-- **Improved privacy** and control over your system
-
-## 📝 Technical Details
-
-### Registry Modifications
+### 4. Restore Defaults (Undo Changes)
+If you ever want to revert all changes back to Windows defaults:
+```powershell
+.\TelemetryRestore.ps1
 ```
-HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection
-  - AllowTelemetry = 0
-  - MaxTelemetryAllowed = 0
-
-HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppCompat
-  - AITEnable = 0
-  - DisableUAR = 1
-```
-
-### Services Modified
-All targeted services are set to:
-- **Status:** Stopped
-- **Startup Type:** Disabled
-
-### File Operations
-Files are renamed (not deleted) to allow recovery if needed:
-- Original: `C:\Windows\System32\CompatTelRunner.exe`
-- Renamed: `C:\Windows\System32\CompatTelRunner.exe.bak`
-
-## 🤝 Contributing
-
-Feel free to submit issues or pull requests to improve this tool.
-
-## ⚖️ License
-
-MIT License - Use at your own risk
-
-## ⚠️ Disclaimer
-
-This script modifies system settings and disables Windows services. While thoroughly tested, use at your own discretion. The author is not responsible for any issues that may arise. Always create a system restore point before running system modification scripts.
-
-## 📞 Support
-
-If you encounter issues:
-1. Ensure you're running as Administrator
-2. Check Windows Event Viewer for errors
-3. Verify PowerShell version: `$PSVersionTable.PSVersion`
-4. Create a system restore point and try again
-
-## 🌟 Credits
-
-Created to combat the persistent CompatTelRunner process and reclaim system resources from unnecessary telemetry collection.
 
 ---
 
-**Made with ❤️ for privacy-conscious Windows users**
+## ⚙️ Parameters
+
+### `TelemetryKiller.ps1`
+
+| Parameter | Description |
+|---|---|
+| `-BlockHosts` | Appends known Microsoft telemetry endpoints to `hosts` file (`0.0.0.0`) |
+| `-CreateRestorePoint` | Creates a Windows System Restore Point prior to making modifications |
+| `-NonInteractive` | Runs silently without interactive prompts or `Read-Host` pauses |
+| `-Force` | Suppresses confirmation prompts and executes immediately |
+
+### `TelemetryRestore.ps1`
+
+| Parameter | Description |
+|---|---|
+| `-NonInteractive` | Runs silently without pause prompts |
+| `-Force` | Suppresses confirmation prompts |
+
+---
+
+## 🛡️ Privacy & Performance Benefits
+
+- **Zero Diagnostic Data Transmission**: Blocks outgoing diagnostic packets and CEIP reports.
+- **Eliminates High CPU Spikes**: CompatTelRunner and DeviceCensus cannot run in the background.
+- **Reduced Disk & Network I/O**: Diagnostic logging and Delivery Optimization P2P uploads are stopped.
+- **Normal Windows Update**: Windows security and feature updates continue to download and install normally.
+
+---
+---
+
+<a name="türkçe"></a>
+## 🎯 Genel Bakış (Türkçe)
+
+Windows 10 ve 11, arka planda sürekli olarak tanılama, uygulama kullanımı, sistem envanteri ve kullanıcı etkinliği verilerini toplar. Özellikle **CompatTelRunner.exe** ve **DeviceCensus.exe** işlemleri sık sık yüksek CPU, RAM ve disk kullanımına (takılma ve donmalara) yol açar.
+
+**Windows Telemetry Killer v2.0**, telemetriyi her katmanda ortadan kaldırır:
+1. **Hizmetler Katmanı**: Telemetri hizmetlerini (`DiagTrack`, `dmwappushservice`, `DPS` vb.) durdurur ve kalıcı olarak devre dışı bırakır.
+2. **Görev Zamanlayıcı Katmanı**: 25'ten fazla telemetri görevini sistemden silmeden güvenle devre dışı bırakır (istenildiğinde kolayca geri açılabilir).
+3. **Kayıt Defteri & Politika Katmanı**: Sıfır telemetri ilkelerini (Veri toplama, Reklam Kimliği, Etkinlik Geçmişi, Yazma/Mürekkep telemetrisi, Hata Raporlama) uygular.
+4. **Çalıştırılabilir Dosya Engeli**: Çalışan işlemleri sonlandırır, Türkçe dahil tüm dillerde geçerli SID ile sahipliği alır, dosyaları `.bak` olarak yeniden adlandırır ve **IFEO** ile Windows Güncellemeleri dosyayı geri yüklese dahi çalışmasını engeller.
+5. **Güvenlik Duvarı**: Telemetri dosyalarının internete çıkışını giden bağlantı kurallarıyla engeller.
+6. **Alan Adı Engelleme (İsteğe Bağlı)**: Microsoft telemetri sunucularını `hosts` dosyası üzerinden engeller (`-BlockHosts`).
+7. **Eksiksiz Geri Alma**: İstenildiği an tüm ayarları fabrika varsayılanlarına döndüren `TelemetryRestore.ps1` betiğini içerir.
+
+---
+
+## 🚀 Kullanım (Türkçe)
+
+### 1. Telemetriyi Temizleme (Normal Çalıştırma)
+PowerShell'i sağ tıklayıp **Yönetici olarak çalıştır**ın:
+```powershell
+Set-ExecutionPolicy Bypass -Scope Process -Force
+.\TelemetryKiller.ps1
+```
+
+### 2. Tam Koruma (Hosts Engelleme + Geri Yükleme Noktası ile)
+```powershell
+.\TelemetryKiller.ps1 -BlockHosts -CreateRestorePoint
+```
+
+### 3. Ayarları Fabrika Varsayılanlarına Geri Yükleme
+Tüm ayarları, görevleri ve hizmetleri eski haline döndürmek için:
+```powershell
+.\TelemetryRestore.ps1
+```
+
+---
+
+## ⚖️ Lisans
+
+Bu proje [MIT Lisansı](LICENSE) altında sunulmaktadır.
+Kullanmadan önce Sistem Geri Yükleme Noktası oluşturulması önerilir (`-CreateRestorePoint`).
